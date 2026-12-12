@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct InformationView: View {
+    @Environment(\.chessPalette) private var palette
     let game: GameModel
     let journey: JourneyStore
     @Environment(\.dismiss) private var dismiss
@@ -52,17 +53,20 @@ struct InformationView: View {
                     Text("Short offline chess lessons, a computer opponent, and local pass-and-play. No account or internet connection is needed.")
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(palette.bg)
             .navigationTitle("Help & Privacy")
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
             .confirmationDialog("Delete all saved data?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Delete Saved Data", role: .destructive) {
                     game.deleteLocalData()
                     journey.resetProgress()
+                    UserDefaults.standard.removeObject(forKey: "appAppearance")
+                    UserDefaults.standard.removeObject(forKey: "learningHaptics")
                 }
                 Button("Cancel", role: .cancel) {}
             } message: { Text("Your saved game, preferences, and learning progress will be removed from this device.") }
         }
-        .preferredColorScheme(.dark)
     }
 }
 

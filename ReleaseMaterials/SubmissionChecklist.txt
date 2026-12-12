@@ -24,26 +24,32 @@ App Store Connect
 
 Suggested review notes
 This is an offline chess learning app with 30 free sessions. Each session has Learn,
-Practise, and Challenge steps. Tap Take a Break on the home screen or choose any session
-in Your Journey. Select a piece and a legal destination to solve the stated goal.
+Practise, and Challenge steps. Tap Start Break on Home, or use Learn to preview and open any session.
+Home, Learn, Play, and Progress are native navigation tabs. Select a piece and a legal destination to solve the stated goal.
 Notice, Understand, and Show the move reveal progressively stronger hints without
 playing automatically. Alternative moves satisfying the goal are accepted. Sessions
 revisit five concepts using mirrored and opposite-side practice positions. Completed
 sessions and independent challenges are tracked locally; no calendar streaks exist.
-Play a Full Game opens computer or pass-and-play chess with optional clocks. No login,
+Play opens computer or pass-and-play chess with optional clocks. No login,
 demo account, internet connection, purchases, or special permissions are needed.
 How to Play, Privacy & Support includes privacy information and Delete Saved Data;
-Progress also offers Delete Learning Progress. Free-play saves and lesson progress are
+Progress also offers Delete Learning Progress. Settings & Help, available from the gear
+button, offers System, Light, Dark, and Night appearance choices and optional lesson
+haptics. How it works is an optional introductory sheet. Free-play saves and lesson progress are
 separate. New-game settings do not alter an existing resumable game.
 
 Validation
 - December 12, 2026: 40 Swift Testing checks passed; app build and unsigned iOS
   Release archive succeeded. Simulator gameplay, save/resume, menu selection,
   portrait/landscape interaction, largest-text previews, and iPad layout checked.
-- Chess Break unsigned Release archive: /private/tmp/ChessBreak-ReleaseAudit-20261212.xcarchive
+- Chess Break unsigned Release archive: /private/tmp/ChessBreak-NativeDashboard-20261212.xcarchive
 - Chess Break learning UI checked at the largest Dynamic Type size and on iPad in
   landscape. Simulator verified hints, wrong moves, stage transitions, save/resume,
   challenge completion, the 1-of-30 progress update, library navigation, and freeplay resume.
+- Native dashboard revision: 40 tests passed; simulator verified all four tabs, lesson
+  filters and empty states, preview/open/close, appearance switching and persistence,
+  Night board, button contrast, saved-game resume, and tab restoration. Home fits at
+  standard text size; largest-text and iPad landscape previews also checked.
 - Use the Chess - All in 1 scheme to build the app first.
 - Use the ChessAllIn1Tests scheme to run the Swift Testing suite in Debug. The bundle
   loader points to Xcode's Debug app dylib, so build the app before the test scheme.

@@ -8,13 +8,6 @@ enum AppIdentity {
     static let supportEmail: String? = nil
 }
 
-enum Palette {
-    static let bg = Color(red: 0.19, green: 0.18, blue: 0.17)
-    static let card = Color(red: 0.15, green: 0.14, blue: 0.13)
-    static let accent = Color(red: 0.51, green: 0.71, blue: 0.30)
-    static let secondaryText = Color.white.opacity(0.8)
-}
-
 struct BoardTheme: Identifiable {
     let name: String
     let light: Color
@@ -38,16 +31,14 @@ struct ContentView: View {
 
     var body: some View {
         ZStack {
+            LearningHomeView(session: session)
+                .opacity(session.inGame ? 0 : 1)
+                .allowsHitTesting(!session.inGame)
+                .accessibilityHidden(session.inGame)
             if session.inGame {
                 GameView(game: game) { session.inGame = false }
-            } else {
-                LearningHomeView(session: session)
             }
         }
-        .foregroundStyle(.white)
-        .tint(Palette.accent)
-        .preferredColorScheme(.dark)
-        .background(Palette.bg.ignoresSafeArea())
         .task {
             game.reduceMotion = reduceMotion
             session.setSceneActive(scenePhase == .active, id: sceneID)
@@ -69,10 +60,12 @@ struct ContentView: View {
         } message: {
             Text(game.storageMessage ?? "")
         }
+        .modifier(AppAppearanceModifier())
     }
 }
 
 struct HomeView: View {
+    @Environment(\.chessPalette) private var palette
     @Bindable var game: GameModel
     let journey: JourneyStore
     let onResume: () -> Void
@@ -83,7 +76,7 @@ struct HomeView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 24) {
-                AppHeader()
+                Text("Play your way").font(.title2.bold()).frame(maxWidth: .infinity, alignment: .leading)
                 NewGameSettingsView(settings: $game.settings)
                 if game.canResume {
                     Button(action: onResume) {
@@ -100,20 +93,21 @@ struct HomeView: View {
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .padding(.vertical, 6)
                 }
-                .buttonStyle(PrimaryButtonStyle())
+                .buttonStyle(.glassProminent)
+                .foregroundStyle(palette.buttonText)
                 Text("Offline play. No account needed. Games pause when you leave play or switch apps.")
                     .font(.footnote)
-                    .foregroundStyle(Palette.secondaryText)
+                    .foregroundStyle(palette.secondaryText)
                     .multilineTextAlignment(.center)
                 Button("How to Play, Privacy & Support") { showInformation = true }
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.primary)
                     .frame(minHeight: 44)
             }
             .padding(20)
             .frame(maxWidth: 600)
             .frame(maxWidth: .infinity)
         }
-        .background(Palette.bg.ignoresSafeArea())
+        .background(palette.bg.ignoresSafeArea())
         .sheet(isPresented: $showInformation) { InformationView(game: game, journey: journey) }
         .confirmationDialog("Replace your unfinished game?", isPresented: $confirmNewGame, titleVisibility: .visible) {
             Button("Replace Game", role: .destructive, action: onStart)
@@ -124,25 +118,8 @@ struct HomeView: View {
     }
 }
 
-struct AppHeader: View {
-    var body: some View {
-        VStack(spacing: 8) {
-            Text(PieceType.knight.glyph)
-                .font(.system(size: 72))
-                .foregroundStyle(Palette.accent)
-                .accessibilityHidden(true)
-            Text(AppIdentity.name)
-                .font(.largeTitle.bold())
-                .multilineTextAlignment(.center)
-                .accessibilityAddTraits(.isHeader)
-            Text("One small lesson. Five minutes. Anywhere.")
-                .font(.subheadline)
-                .foregroundStyle(Palette.secondaryText)
-        }
-    }
-}
-
 struct NewGameSettingsView: View {
+    @Environment(\.chessPalette) private var palette
     @Binding var settings: GameSettings
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -204,10 +181,10 @@ struct NewGameSettingsView: View {
                         }
                         .font(.body)
                         .frame(maxWidth: .infinity, minHeight: 44)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(.primary)
                         .padding(6)
-                        .background(Palette.bg, in: RoundedRectangle(cornerRadius: 10))
-                        .overlay(RoundedRectangle(cornerRadius: 10).stroke(settings.themeIndex == index ? Color.white : Color.white.opacity(0.5), lineWidth: 2))
+                        .background(palette.bg, in: RoundedRectangle(cornerRadius: 10))
+                        .overlay(RoundedRectangle(cornerRadius: 10).stroke(settings.themeIndex == index ? palette.accent : Color.secondary.opacity(0.5), lineWidth: 2))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("\(theme.name) board")
@@ -218,19 +195,20 @@ struct NewGameSettingsView: View {
             Toggle("Show legal moves", isOn: $settings.showHints)
         }
         .pickerStyle(.menu)
-        .foregroundStyle(.white)
+        .foregroundStyle(.primary)
         .padding(20)
-        .background(Palette.card, in: RoundedRectangle(cornerRadius: 18))
+        .background(palette.card, in: RoundedRectangle(cornerRadius: 18))
     }
 }
 
 struct SettingMenuLabel: View {
+    @Environment(\.chessPalette) private var palette
     let title: LocalizedStringResource
     let value: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.subheadline).foregroundStyle(Palette.secondaryText)
+            Text(title).font(.subheadline).foregroundStyle(palette.secondaryText)
             HStack(alignment: .top, spacing: 12) {
                 Text(value)
                     .font(.body)
@@ -240,7 +218,7 @@ struct SettingMenuLabel: View {
                     .font(.body)
                     .accessibilityHidden(true)
             }
-            .foregroundStyle(Palette.accent)
+            .foregroundStyle(palette.accent)
         }
         .multilineTextAlignment(.leading)
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -248,16 +226,8 @@ struct SettingMenuLabel: View {
     }
 }
 
-struct PrimaryButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .foregroundStyle(.black)
-            .padding(.horizontal, 16)
-            .background(Palette.accent.opacity(configuration.isPressed ? 0.8 : 1), in: RoundedRectangle(cornerRadius: 14))
-    }
-}
-
 struct GameView: View {
+    @Environment(\.chessPalette) private var palette
     @Bindable var game: GameModel
     let onExit: () -> Void
     @State private var showMenu = false
@@ -303,7 +273,7 @@ struct GameView: View {
                 }
             }
         }
-        .background(Palette.bg.ignoresSafeArea())
+        .background(palette.bg.ignoresSafeArea())
         .sheet(isPresented: Binding(get: { game.pendingPromotion != nil }, set: { if !$0 { game.cancelPromotion() } })) {
             PromotionView(game: game)
         }
@@ -356,7 +326,7 @@ struct GameHeaderView: View {
     var body: some View {
         VStack(spacing: 8) {
             Button(action: onExit) { Label("Save & Menu", systemImage: "chevron.left").frame(minHeight: 44) }
-                .foregroundStyle(.white)
+                .foregroundStyle(.primary)
             Text(status)
                 .font(.headline)
                 .multilineTextAlignment(.center)
@@ -387,12 +357,13 @@ struct GameToolbar: View {
         }
         .buttonStyle(.bordered)
         .controlSize(.large)
-        .foregroundStyle(.white)
+        .foregroundStyle(.primary)
         .labelStyle(.titleOnly)
     }
 }
 
 struct PlayerBar: View {
+    @Environment(\.chessPalette) private var palette
     let game: GameModel
     let color: PieceColor
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -407,32 +378,33 @@ struct PlayerBar: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("\(name) · \(color.name)").font(.headline)
                 if game.mode == .computer && color != game.playerColor {
-                    Text(game.levelName).font(.caption).foregroundStyle(Palette.secondaryText)
+                    Text(game.levelName).font(.caption).foregroundStyle(palette.secondaryText)
                 }
                 if !captured.isEmpty {
                     Text("Captured: \(captured.map { $0.type.name }.formatted())")
                         .font(.caption)
-                        .foregroundStyle(Palette.secondaryText)
+                        .foregroundStyle(palette.secondaryText)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if game.timeControl > 0 {
                 Text(String(format: "%d:%02d", remaining / 60, remaining % 60))
                     .font(.title2.monospacedDigit().bold())
-                    .foregroundStyle(active ? Color.black : Color.white)
+                    .foregroundStyle(active ? palette.buttonText : Color.primary)
                     .padding(10)
-                    .background(active ? Color.white : Palette.card, in: RoundedRectangle(cornerRadius: 8))
+                    .background(active ? palette.accent : palette.card, in: RoundedRectangle(cornerRadius: 8))
                     .accessibilityLabel("\(color.name) clock")
                     .accessibilityValue("\(remaining / 60) minutes, \(remaining % 60) seconds")
                     .accessibilityAddTraits(.updatesFrequently)
             }
         }
         .padding(12)
-        .background(Palette.card, in: RoundedRectangle(cornerRadius: 12))
+        .background(palette.card, in: RoundedRectangle(cornerRadius: 12))
     }
 }
 
 struct MoveStrip: View {
+    @Environment(\.chessPalette) private var palette
     let log: [String]
 
     var body: some View {
@@ -449,7 +421,7 @@ struct MoveStrip: View {
                 }
                 .padding(12)
             }
-            .background(Palette.card, in: RoundedRectangle(cornerRadius: 10))
+            .background(palette.card, in: RoundedRectangle(cornerRadius: 10))
             .onChange(of: log.count) { _, count in
                 if count > 0 { proxy.scrollTo(count - 1, anchor: .trailing) }
             }
@@ -458,6 +430,7 @@ struct MoveStrip: View {
 }
 
 struct GameResultView: View {
+    @Environment(\.chessPalette) private var palette
     let status: GameStatus
     let onRematch: () -> Void
     let onExit: () -> Void
@@ -466,12 +439,13 @@ struct GameResultView: View {
         VStack(spacing: 12) {
             Text(status.title).font(.title.bold()).accessibilityAddTraits(.isHeader)
             Text(status.detail).font(.headline).multilineTextAlignment(.center)
-            Button("Rematch", action: onRematch).buttonStyle(.borderedProminent).tint(Palette.accent).foregroundStyle(.black)
-            Button("Return to Menu", action: onExit).foregroundStyle(.white).frame(minHeight: 44)
+            Button("Rematch", action: onRematch).buttonStyle(.glassProminent)
+            .foregroundStyle(palette.buttonText)
+            Button("Return to Menu", action: onExit).foregroundStyle(.primary).frame(minHeight: 44)
         }
         .padding(20)
         .frame(maxWidth: .infinity)
-        .background(Palette.card, in: RoundedRectangle(cornerRadius: 16))
+        .background(palette.card, in: RoundedRectangle(cornerRadius: 16))
     }
 }
 
@@ -497,7 +471,6 @@ struct PromotionView: View {
             }
             .navigationTitle("Promote Pawn")
         }
-        .preferredColorScheme(.dark)
         .interactiveDismissDisabled()
     }
 }
@@ -528,6 +501,7 @@ struct BoardView: View {
 }
 
 struct BoardSquare: View {
+    @Environment(\.chessPalette) private var palette
     let game: GameModel
     let position: Pos
     let size: CGFloat
@@ -552,7 +526,7 @@ struct BoardSquare: View {
     }
 
     var body: some View {
-        let theme = BoardTheme.all[game.themeIndex]
+        let theme = palette.boardTheme(index: game.themeIndex)
         let piece = game.state[position]
         let selected = game.selected == position
         let legal = game.legalMoves.contains { $0.to == position }
@@ -623,8 +597,7 @@ struct PieceGlyph: View {
     game.newGame()
     game.setPlaying(true)
     return GameView(game: game, onExit: {})
-        .foregroundStyle(.white)
-        .preferredColorScheme(.dark)
+        .foregroundStyle(.primary)
 }
 
 #Preview("Large Text") {

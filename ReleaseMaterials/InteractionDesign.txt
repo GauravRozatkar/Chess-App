@@ -1,0 +1,28 @@
+CHESS BREAK: INTERACTION DESIGN
+
+Applied Apple guidance
+- Tab bars: Home, Learn, Play, and Progress stay in a stable order with labels and
+  SF Symbols. Each section retains its navigation while a game opens and closes.
+  https://developer.apple.com/design/human-interface-guidelines/tab-bars
+- Onboarding: optional How it works; teaching happens beside the training board.
+  Users can start immediately without an introductory carousel.
+  https://developer.apple.com/design/human-interface-guidelines/onboarding
+- Feedback: explanatory inline results, progress, and optional success haptics;
+  errors remain actionable, and completion has a restrained Reduce Motion-aware cue.
+  https://developer.apple.com/design/human-interface-guidelines/feedback
+- Materials: native Liquid Glass tabs, toolbar controls, and primary buttons.
+  Lesson cards and boards stay solid for legibility.
+  https://developer.apple.com/design/human-interface-guidelines/materials
+- Personalization: System, Light, Dark, and Night choices persist locally. Night is
+  an app palette, not a brightness or Night Shift control. Native materials adapt
+  to system transparency and contrast preferences. Accessibility text sizes use a
+  menu for lesson filters and a scrollable layout rather than truncated segments.
+
+Engagement decisions
+- One obvious Start/Continue action, saved unfinished sessions, a visible next
+  lesson, meaningful progress, and repeatable challenges.
+- No streak loss, countdown pressure, random rewards, or automatic re-enrollment.
+- Thirty sessions repeat five concepts through rotated and mirrored positions;
+  this is beginner pattern practice, not a claim of grandmaster-level coaching.
+- These are design choices informed by guidance, not evidence of measured retention.
+  Usability with new chess players and retention need real-world testing.

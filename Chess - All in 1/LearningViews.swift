@@ -1,87 +1,63 @@
 import SwiftUI
 
+enum DashboardTab: Hashable {
+    case home, learn, play, progress
+}
+
 struct LearningHomeView: View {
     let session: AppSession
-    @State private var showLibrary = false
-    @State private var showProgress = false
-    @State private var showPlay = false
-    @State private var showHelp = false
+    @State private var selectedTab: DashboardTab = .home
     @State private var showLesson = false
+    @State private var previewLesson: BreakLesson?
+    @State private var pendingLessonID: String?
+
+    private func startLesson(_ id: String) {
+        session.journey.start(id)
+        showLesson = true
+    }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 28) {
-                    BreakHeroView()
-                    if session.journey.contentUnavailable {
-                        Text("Learning sessions could not be loaded. Regular chess is still available.")
-                            .font(.body)
-                    } else {
-                        if let lesson = session.journey.suggestedLesson {
-                            NextBreakCard(lesson: lesson,
-                                          resuming: session.journey.activeLesson?.id == lesson.id && session.journey.activeRun?.finished == false) {
-                                session.journey.start(lesson.id)
-                                showLesson = true
-                            }
-                        }
-                        JourneyOverview(completed: session.journey.completedCount, total: session.journey.lessons.count)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Your journey").font(.title2.bold()).accessibilityAddTraits(.isHeader)
-                            Spacer()
-                            Button("See all 30") { showLibrary = true }.frame(minHeight: 44)
-                        }
-                        ForEach(LearningConcept.allCases) { concept in
-                            ConceptProgressRow(concept: concept,
-                                               completed: session.journey.completedCount(for: concept),
-                                               independent: session.journey.independentCount(for: concept))
-                        }
-                        Button("Explore Sessions") { showLibrary = true }
-                            .buttonStyle(.bordered)
-                            .controlSize(.large)
-                        Button("View Your Progress") { showProgress = true }
-                            .foregroundStyle(.white)
-                            .frame(minHeight: 44)
+        TabView(selection: $selectedTab) {
+            Tab("Home", systemImage: "house.fill", value: .home) {
+                DashboardNavigation(title: AppIdentity.name, session: session) {
+                    CompactHomeView(session: session, onStart: startLesson, onPreview: { previewLesson = $0 },
+                                    onProgress: { selectedTab = .progress })
+                }
+            }
+            Tab("Learn", systemImage: "book.closed.fill", value: .learn) {
+                DashboardNavigation(title: "Learn", session: session) {
+                    LessonLibraryView(store: session.journey) { id in
+                        previewLesson = session.journey.lessons.first { $0.id == id }
                     }
-                    FreePlayCard(canResume: session.game.canResume, onSetup: { showPlay = true },
-                                 onResume: { session.inGame = true })
-                    Text("No account. No ads. No streak to lose.\nYour next break is ready whenever you are.")
-                        .font(.footnote)
-                        .foregroundStyle(Palette.secondaryText)
-                        .frame(maxWidth: .infinity)
-                        .multilineTextAlignment(.center)
-                }
-                .padding(20)
-                .frame(maxWidth: 640)
-                .frame(maxWidth: .infinity)
-            }
-            .background(Palette.bg.ignoresSafeArea())
-            .navigationTitle(AppIdentity.name)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { showHelp = true } label: { Label("Help & Privacy", systemImage: "questionmark.circle") }
-                        .foregroundStyle(.white)
                 }
             }
-            .navigationDestination(isPresented: $showLibrary) {
-                LessonLibraryView(store: session.journey) { id in
-                    session.journey.start(id)
-                    showLesson = true
+            Tab("Play", systemImage: "checkerboard.rectangle", value: .play) {
+                DashboardNavigation(title: "Play", session: session) {
+                    HomeView(game: session.game, journey: session.journey,
+                             onResume: { session.inGame = true },
+                             onStart: { session.game.newGame(); session.inGame = true })
                 }
             }
-            .navigationDestination(isPresented: $showProgress) { JourneyProgressView(store: session.journey) }
-            .navigationDestination(isPresented: $showPlay) {
-                HomeView(game: session.game, journey: session.journey,
-                         onResume: { session.inGame = true },
-                         onStart: { session.game.newGame(); session.inGame = true })
-                    .navigationTitle("Play Chess")
-                    .navigationBarTitleDisplayMode(.inline)
+            Tab("Progress", systemImage: "chart.bar.fill", value: .progress) {
+                DashboardNavigation(title: "Progress", session: session) {
+                    JourneyProgressView(store: session.journey)
+                }
+            }
+        }
+        .sheet(item: $previewLesson, onDismiss: {
+            if let id = pendingLessonID {
+                pendingLessonID = nil
+                startLesson(id)
+            }
+        }) { lesson in
+            LessonPreviewSheet(lesson: lesson) {
+                pendingLessonID = lesson.id
+                previewLesson = nil
             }
         }
         .fullScreenCover(isPresented: $showLesson) {
             LessonPlayerView(store: session.journey, themeIndex: session.game.themeIndex)
         }
-        .sheet(isPresented: $showHelp) { InformationView(game: session.game, journey: session.journey) }
         .alert("Learning progress", isPresented: Binding(
             get: { !showLesson && session.journey.storageMessage != nil },
             set: { if !$0 { session.journey.storageMessage = nil } }
@@ -91,51 +67,197 @@ struct LearningHomeView: View {
     }
 }
 
-struct BreakHeroView: View {
+struct DashboardNavigation<Content: View>: View {
+    let title: String
+    let session: AppSession
+    @ViewBuilder let content: Content
+    @State private var showAppearance = false
+    @State private var showHelp = false
+    @State private var showHowItWorks = false
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Label("A MOMENT FOR YOU", systemImage: "cup.and.saucer")
-                .font(.caption.bold())
-                .foregroundStyle(Palette.accent)
-            Text("Five minutes.\nOne better move.")
-                .font(.largeTitle.bold())
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-            Text("Learn a small idea. Try it on the board. Leave with a pattern you can use in your next game.")
-                .font(.body)
-                .foregroundStyle(Palette.secondaryText)
+        NavigationStack {
+            content
+                .navigationTitle(title)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Menu {
+                            Button("Appearance", systemImage: "circle.lefthalf.filled") { showAppearance = true }
+                            Button("How it works", systemImage: "sparkles") { showHowItWorks = true }
+                            Button("Help & Privacy", systemImage: "questionmark.circle") { showHelp = true }
+                        } label: {
+                            Label("Settings & Help", systemImage: "gearshape")
+                        }
+                        .accessibilityIdentifier("dashboardSettings")
+                    }
+                }
+        }
+        .sheet(isPresented: $showAppearance) { AppearanceSettingsView() }
+        .sheet(isPresented: $showHelp) { InformationView(game: session.game, journey: session.journey) }
+        .sheet(isPresented: $showHowItWorks) { HowItWorksView() }
+    }
+}
+
+struct CompactHomeView: View {
+    let session: AppSession
+    let onStart: (String) -> Void
+    let onPreview: (BreakLesson) -> Void
+    let onProgress: () -> Void
+    @Environment(\.chessPalette) private var palette
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                Text("Ready for a chess break?")
+                    .font(.title2.bold())
+                    .accessibilityAddTraits(.isHeader)
+                if session.journey.contentUnavailable {
+                    ContentUnavailableView("Lessons unavailable", systemImage: "book.closed",
+                                           description: Text("You can still play a full game in Play."))
+                } else if let lesson = session.journey.suggestedLesson {
+                    VStack(alignment: .leading, spacing: 16) {
+                        HStack(alignment: .top, spacing: 16) {
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text("YOUR NEXT BREAK").font(.caption.bold()).foregroundStyle(palette.accent)
+                                Text(lesson.title).font(.title2.bold())
+                                Text(lesson.concept.title).font(.subheadline).foregroundStyle(.secondary)
+                                Text("About 5 min · No timer").font(.caption).foregroundStyle(.secondary)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            if !textSize.isAccessibilitySize {
+                                Button { onPreview(lesson) } label: {
+                                    PositionThumbnail(state: lesson.exercises[0].state)
+                                        .frame(width: 112, height: 112)
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("Preview this lesson")
+                            }
+                        }
+                        Button {
+                            onStart(lesson.id)
+                        } label: {
+                            Label(session.journey.activeLesson?.id == lesson.id && session.journey.activeRun?.finished == false
+                                  ? "Continue" : "Start Break", systemImage: "play.fill")
+                                .font(.headline)
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                        }
+                        .buttonStyle(.glassProminent)
+                        .foregroundStyle(palette.buttonText)
+                        .accessibilityIdentifier("startBreak")
+                        Button("Preview lesson") { onPreview(lesson) }
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .padding(20)
+                    .background(palette.card, in: RoundedRectangle(cornerRadius: 24))
+                    Button(action: { onProgress() }) {
+                        JourneyOverview(completed: session.journey.completedCount, total: session.journey.lessons.count)
+                            .padding(16)
+                            .background(palette.card, in: RoundedRectangle(cornerRadius: 18))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Opens your progress")
+                }
+                if session.game.canResume {
+                    Button { session.inGame = true } label: {
+                        Label("Resume Game", systemImage: "play.circle.fill")
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.glass)
+                }
+            }
+            .padding(20)
+            .frame(maxWidth: 600)
+            .frame(maxWidth: .infinity)
+        }
+        .background(palette.bg.ignoresSafeArea())
+    }
+}
+
+struct PositionThumbnail: View {
+    let state: ChessState
+    @Environment(\.chessPalette) private var palette
+
+    var body: some View {
+        GeometryReader { geometry in
+            let size = min(geometry.size.width, geometry.size.height) / 8
+            let theme = palette.boardTheme(index: 0)
+            VStack(spacing: 0) {
+                ForEach(0..<8, id: \.self) { row in
+                    HStack(spacing: 0) {
+                        ForEach(0..<8, id: \.self) { column in
+                            ZStack {
+                                Rectangle().fill((row + column).isMultiple(of: 2) ? theme.light : theme.dark)
+                                if let piece = state[Pos(r: row, c: column)] {
+                                    PieceGlyph(piece: piece, size: size)
+                                }
+                            }.frame(width: size, height: size)
+                        }
+                    }
+                }
+            }
+            .environment(\.layoutDirection, .leftToRight)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .accessibilityHidden(true)
+    }
+}
+
+struct LessonPreviewSheet: View {
+    @Environment(\.chessPalette) private var palette
+    let lesson: BreakLesson
+    let onStart: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    PositionThumbnail(state: lesson.exercises[0].state)
+                        .frame(width: 200, height: 200)
+                        .frame(maxWidth: .infinity)
+                    Text(lesson.title).font(.title.bold())
+                    Text(lesson.exercises[0].prompt).font(.headline)
+                    Label("Learn · Practise · Challenge", systemImage: "square.stack.3d.up")
+                    Text("About five minutes. Hints are available whenever you need them.")
+                        .foregroundStyle(.secondary)
+                    Button(action: { onStart() }) {
+                        Text("Open Session").font(.headline).frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .foregroundStyle(palette.buttonText)
+                    .accessibilityIdentifier("openLesson")
+                }
+                .padding(24)
+                .frame(maxWidth: 500)
+                .frame(maxWidth: .infinity)
+            }
+            .navigationTitle("Lesson Preview")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
         }
     }
 }
 
-struct NextBreakCard: View {
-    let lesson: BreakLesson
-    let resuming: Bool
-    let onStart: () -> Void
+struct HowItWorksView: View {
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Label("YOUR NEXT BREAK · ABOUT 5 MIN", systemImage: "leaf")
-                .font(.caption.bold())
-                .foregroundStyle(Palette.accent)
-            Text(lesson.title).font(.title.bold()).accessibilityAddTraits(.isHeader)
-            Text(lesson.concept.title).font(.body).foregroundStyle(Palette.secondaryText)
-            Text("Learn → Practise → Challenge")
-                .font(.subheadline)
-                .foregroundStyle(Palette.secondaryText)
-            Button(action: { onStart() }) {
-                Text(resuming ? "Continue Your Break" : "Take a Chess Break")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity, minHeight: 50)
+        NavigationStack {
+            List {
+                Label("Learn one useful pattern.", systemImage: "lightbulb")
+                Label("Practise in a different position.", systemImage: "checkerboard.rectangle")
+                Label("Try the challenge on your own.", systemImage: "flag.checkered")
+                Section {
+                    Text("Tap a piece, then a marked legal destination. Use Notice, Understand, or Show the move for help.")
+                    Text("Your place is saved. Take a break whenever you want.")
+                }
             }
-            .buttonStyle(PrimaryButtonStyle())
-            .accessibilityIdentifier("startBreak")
-            Text("No timer. Take the time you need.").font(.caption).foregroundStyle(Palette.secondaryText)
+            .navigationTitle("How it works")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
-        .padding(22)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Palette.card, in: RoundedRectangle(cornerRadius: 22))
-        .overlay(RoundedRectangle(cornerRadius: 22).stroke(Palette.accent.opacity(0.7), lineWidth: 1))
     }
 }
 
@@ -144,12 +266,15 @@ struct JourneyOverview: View {
     let total: Int
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("\(completed) of \(total) sessions completed").font(.headline)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Your progress").font(.subheadline)
+                Spacer()
+                Text("\(completed) / \(total)").font(.headline.monospacedDigit())
+            }
             ProgressView(value: Double(completed), total: Double(max(1, total)))
-                .tint(Palette.accent)
-                .accessibilityLabel("Journey progress")
-                .accessibilityValue("\(completed) of \(total) sessions")
+                .accessibilityLabel("Sessions completed")
+                .accessibilityValue("\(completed) of \(total)")
         }
     }
 }
@@ -158,66 +283,67 @@ struct ConceptProgressRow: View {
     let concept: LearningConcept
     let completed: Int
     let independent: Int
+    @Environment(\.chessPalette) private var palette
 
     var body: some View {
-        HStack(alignment: .top, spacing: 14) {
-            Image(systemName: concept.symbol)
-                .font(.title2)
-                .foregroundStyle(Palette.accent)
-                .frame(width: 30)
-                .accessibilityHidden(true)
+        HStack(spacing: 14) {
+            Image(systemName: concept.symbol).font(.title2).foregroundStyle(palette.accent)
+                .frame(width: 30).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 5) {
                 Text(concept.title).font(.headline)
-                Text(independent == 1 ? "\(completed) of 6 sessions · 1 independent challenge" : "\(completed) of 6 sessions · \(independent) independent challenges")
-                    .font(.caption)
-                    .foregroundStyle(Palette.secondaryText)
+                Text(independent == 1 ? "\(completed) of 6 · 1 independent challenge" : "\(completed) of 6 · \(independent) independent challenges")
+                    .font(.caption).foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(16)
-        .background(Palette.card, in: RoundedRectangle(cornerRadius: 14))
+        .padding(.vertical, 8)
         .accessibilityElement(children: .combine)
     }
 }
 
-struct FreePlayCard: View {
-    let canResume: Bool
-    let onSetup: () -> Void
-    let onResume: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Stay for a game").font(.title2.bold()).accessibilityAddTraits(.isHeader)
-            Text("Put your new patterns to work against the computer, or pass the board to a friend.")
-                .font(.body)
-                .foregroundStyle(Palette.secondaryText)
-            if canResume {
-                Button(action: { onResume() }) { Label("Resume Your Game", systemImage: "play.fill") }
-                    .buttonStyle(.bordered)
-                    .controlSize(.large)
-            }
-            Button("Set Up a Game", action: onSetup)
-                .buttonStyle(.bordered)
-                .controlSize(.large)
+enum LessonFilter: String, CaseIterable, Identifiable {
+    case all, inProgress, completed
+    var id: String { rawValue }
+    var title: LocalizedStringResource {
+        switch self {
+        case .all: "All"
+        case .inProgress: "In Progress"
+        case .completed: "Completed"
         }
-        .padding(20)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Palette.card, in: RoundedRectangle(cornerRadius: 18))
     }
 }
 
 struct LessonLibraryView: View {
+    @Environment(\.chessPalette) private var palette
     let store: JourneyStore
     let onOpen: (String) -> Void
+    @State private var filter = LessonFilter.all
+
+    private var visibleChapters: [LessonChapter] {
+        store.chapters.compactMap { chapter in
+            let lessons = chapter.lessons.filter { lesson in
+                switch filter {
+                case .all: true
+                case .inProgress: store.progress.runs[lesson.id]?.finished == false
+                case .completed: store.progress.completed.contains(lesson.id)
+                }
+            }
+            return lessons.isEmpty ? nil : LessonChapter(concept: chapter.concept, lessons: lessons)
+        }
+    }
 
     var body: some View {
+        let chapters = visibleChapters
         List {
             Section {
-                Text("Thirty small sessions, five useful ideas. All sessions are free and available offline. Start anywhere, and return as often as you like.")
-                Text("Each session includes a teaching position, a mirrored practice position, and a challenge from the other side of the board.")
-                    .foregroundStyle(Palette.secondaryText)
+                LessonFilterPicker(selection: $filter)
             }
-            ForEach(store.chapters) { chapter in
+            if chapters.isEmpty {
+                ContentUnavailableView(filter == .completed ? "No completed sessions yet" : "No sessions in progress",
+                                       systemImage: "book.closed",
+                                       description: Text("Choose All to find your next break."))
+            }
+            ForEach(chapters) { chapter in
                 Section {
                     ForEach(chapter.lessons) { lesson in
                         Button { onOpen(lesson.id) } label: {
@@ -226,17 +352,40 @@ struct LessonLibraryView: View {
                                              independent: store.progress.independent.contains(lesson.id),
                                              hasRun: store.progress.runs[lesson.id]?.finished == false)
                         }
-                        .foregroundStyle(.white)
+                        .foregroundStyle(.primary)
                     }
                 } header: { Text(chapter.concept.title).textCase(nil) }
             }
         }
-        .navigationTitle("Your Journey")
-        .preferredColorScheme(.dark)
+        .scrollContentBackground(.hidden)
+        .background(palette.bg)
+    }
+}
+
+struct LessonFilterPicker: View {
+    @Binding var selection: LessonFilter
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    var body: some View {
+        Group {
+            if textSize.isAccessibilitySize {
+                picker.pickerStyle(.menu)
+            } else {
+                picker.pickerStyle(.segmented)
+            }
+        }
+        .accessibilityIdentifier("lessonFilter")
+    }
+
+    private var picker: some View {
+        Picker("Sessions", selection: $selection) {
+            ForEach(LessonFilter.allCases) { item in Text(item.title).tag(item) }
+        }
     }
 }
 
 struct LessonLibraryRow: View {
+    @Environment(\.chessPalette) private var palette
     let lesson: BreakLesson
     let completed: Bool
     let independent: Bool
@@ -244,12 +393,12 @@ struct LessonLibraryRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
-            Text("SESSION \(lesson.number) · ABOUT 5 MIN").font(.caption).foregroundStyle(Palette.secondaryText)
+            Text("SESSION \(lesson.number) · ABOUT 5 MIN").font(.caption).foregroundStyle(palette.secondaryText)
             Text(lesson.title).font(.headline)
             Label(independent ? "Independent challenge solved" : (completed ? "Completed · revisit anytime" : (hasRun ? "Continue session" : "Ready when you are")),
                   systemImage: independent ? "checkmark.seal" : (completed ? "checkmark.circle" : "play.circle"))
                 .font(.caption)
-                .foregroundStyle(Palette.secondaryText)
+                .foregroundStyle(palette.secondaryText)
         }
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -259,6 +408,7 @@ struct LessonLibraryRow: View {
 }
 
 struct JourneyProgressView: View {
+    @Environment(\.chessPalette) private var palette
     let store: JourneyStore
     @State private var confirmReset = false
 
@@ -279,19 +429,22 @@ struct JourneyProgressView: View {
                 Button("Delete Learning Progress", role: .destructive) { confirmReset = true }
             } footer: { Text("This resets your sessions and learning progress. Your regular chess game is kept.") }
         }
-        .navigationTitle("Your Progress")
+        .scrollContentBackground(.hidden)
+        .background(palette.bg)
+        .navigationTitle("Progress")
         .confirmationDialog("Delete learning progress?", isPresented: $confirmReset, titleVisibility: .visible) {
             Button("Delete Learning Progress", role: .destructive) { store.resetProgress() }
             Button("Cancel", role: .cancel) {}
         } message: { Text("Completed sessions, independent challenges, and unfinished lessons will be removed from this device.") }
-        .preferredColorScheme(.dark)
     }
 }
 
 struct LessonPlayerView: View {
+    @Environment(\.chessPalette) private var palette
     let store: JourneyStore
     let themeIndex: Int
     @Environment(\.dismiss) private var dismiss
+    @AppStorage("learningHaptics") private var haptics = true
 
     var body: some View {
         NavigationStack {
@@ -318,11 +471,10 @@ struct LessonPlayerView: View {
             .navigationTitle("Chess Break")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Save & Close") { dismiss() } } }
-            .background(Palette.bg.ignoresSafeArea())
+            .background(palette.bg.ignoresSafeArea())
         }
-        .foregroundStyle(.white)
-        .tint(Palette.accent)
-        .preferredColorScheme(.dark)
+        .tint(palette.accent)
+        .sensoryFeedback(.success, trigger: store.activeRun?.solved == true) { _, solved in solved && haptics }
         .alert("Learning progress", isPresented: Binding(
             get: { store.storageMessage != nil },
             set: { if !$0 { store.storageMessage = nil } }
@@ -377,6 +529,7 @@ struct LessonWorkspace: View {
 }
 
 struct LessonStageHeader: View {
+    @Environment(\.chessPalette) private var palette
     let lesson: BreakLesson
     let stage: Int
     let side: PieceColor
@@ -384,12 +537,12 @@ struct LessonStageHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("SESSION \(lesson.number) · STEP \(stage + 1) OF 3")
-                .font(.caption.bold()).foregroundStyle(Palette.accent)
+                .font(.caption.bold()).foregroundStyle(palette.accent)
             Text(lesson.title).font(.title2.bold()).accessibilityAddTraits(.isHeader)
             Text(stage == 0 ? "Learn" : (stage == 1 ? "Practise" : "Challenge")).font(.headline)
-            Text("\(side.name) to move").font(.subheadline).foregroundStyle(Palette.secondaryText)
+            Text("\(side.name) to move").font(.subheadline).foregroundStyle(palette.secondaryText)
             ProgressView(value: Double(stage + 1), total: 3)
-                .tint(Palette.accent)
+                .tint(palette.accent)
                 .accessibilityLabel("Session step")
                 .accessibilityValue("\(stage + 1) of 3")
         }
@@ -397,6 +550,7 @@ struct LessonStageHeader: View {
 }
 
 struct LessonInstructionView: View {
+    @Environment(\.chessPalette) private var palette
     let store: JourneyStore
     let lesson: BreakLesson
     let exercise: LessonExercise
@@ -415,7 +569,7 @@ struct LessonInstructionView: View {
                         .accessibilityIdentifier("lessonFeedback")
                 }
                 if let hint = store.hintText, store.activeRun?.solved == false {
-                    Text(hint).font(.body).foregroundStyle(Palette.secondaryText)
+                    Text(hint).font(.body).foregroundStyle(palette.secondaryText)
                         .accessibilityIdentifier("lessonHintText")
                 }
             }
@@ -423,10 +577,10 @@ struct LessonInstructionView: View {
                 Text(lesson.concept.teaching).font(.body)
             } else {
                 Text(store.activeRun?.stage == 1 ? "A new position, the same idea. Look for the pattern." : "Try this one on your own. Hints are always available if you need them.")
-                    .font(.body).foregroundStyle(Palette.secondaryText)
+                    .font(.body).foregroundStyle(palette.secondaryText)
             }
             Text("Select a piece, then a marked legal destination. Other legal solutions that meet the goal are accepted.")
-                .font(.footnote).foregroundStyle(Palette.secondaryText)
+                .font(.footnote).foregroundStyle(palette.secondaryText)
         }
         .onChange(of: store.activeRun?.solved) { _, solved in if solved == true { feedbackFocused = true } }
         .onChange(of: store.activeRun?.retries) { _, _ in if store.feedback != nil { feedbackFocused = true } }
@@ -434,6 +588,7 @@ struct LessonInstructionView: View {
 }
 
 struct LessonActionBar: View {
+    @Environment(\.chessPalette) private var palette
     let store: JourneyStore
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @AccessibilityFocusState private var feedbackFocused: Bool
@@ -447,7 +602,7 @@ struct LessonActionBar: View {
                         .accessibilityFocused($feedbackFocused)
                         .accessibilityIdentifier("lessonFeedback")
                 } else if let hint = store.hintText {
-                    Text(hint).font(.callout).foregroundStyle(Palette.secondaryText)
+                    Text(hint).font(.callout).foregroundStyle(palette.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("lessonHintText")
                 }
@@ -459,7 +614,8 @@ struct LessonActionBar: View {
                         .frame(maxWidth: .infinity, minHeight: 50)
                         .padding(.vertical, 4)
                 }
-                .buttonStyle(PrimaryButtonStyle())
+                .buttonStyle(.glassProminent)
+                .foregroundStyle(palette.buttonText)
                 .accessibilityIdentifier("lessonNext")
             } else {
                 Button(action: { store.revealHint() }) {
@@ -475,13 +631,14 @@ struct LessonActionBar: View {
         .padding(16)
         .frame(maxWidth: 700)
         .frame(maxWidth: .infinity)
-        .background(Palette.card)
+        .background(palette.card)
         .onChange(of: store.activeRun?.solved) { _, solved in if solved == true { feedbackFocused = true } }
         .onChange(of: store.activeRun?.retries) { _, _ in if store.feedback != nil { feedbackFocused = true } }
     }
 }
 
 struct TrainingBoard: View {
+    @Environment(\.chessPalette) private var palette
     let store: JourneyStore
     let board: ChessState
     let exercise: LessonExercise
@@ -497,7 +654,7 @@ struct TrainingBoard: View {
                         ForEach(0..<8, id: \.self) { column in
                             let square = Pos(r: flipped ? 7 - row : row, c: flipped ? 7 - column : column)
                             TrainingSquare(piece: board[square], square: square, size: size,
-                                           theme: BoardTheme.all[themeIndex],
+                                           theme: palette.boardTheme(index: themeIndex),
                                            selected: store.selected == square,
                                            legal: store.legalMoves.contains { $0.to == square },
                                            hintSource: (store.activeRun?.hintLevel ?? 0) >= 2 && exercise.answer.from == square,
@@ -553,7 +710,7 @@ struct TrainingSquare: View {
                 }
                 if hintDestination {
                     Image(systemName: "arrow.down")
-                        .font(.headline.bold())
+                        .font(.system(size: min(20, size * 0.35), weight: .bold))
                         .foregroundStyle(.white)
                         .padding(5)
                         .background(.black, in: Circle())
@@ -572,6 +729,9 @@ struct TrainingSquare: View {
 }
 
 struct LessonCompletionView: View {
+    @Environment(\.chessPalette) private var palette
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var appeared = false
     let store: JourneyStore
     let lesson: BreakLesson
     let onDone: () -> Void
@@ -581,7 +741,10 @@ struct LessonCompletionView: View {
             VStack(alignment: .leading, spacing: 22) {
                 Image(systemName: "checkmark.seal")
                     .font(.largeTitle)
-                    .foregroundStyle(Palette.accent)
+                    .scaleEffect(appeared ? 1 : 0.85)
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: appeared)
+                    .onAppear { appeared = true }
+                    .foregroundStyle(palette.accent)
                     .accessibilityHidden(true)
                 Text("A little stronger.\nA break well spent.")
                     .font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
@@ -589,22 +752,23 @@ struct LessonCompletionView: View {
                 Text(lesson.concept.success).font(.body)
                 if store.activeRun?.results.last.map({ $0.hintsUsed == 0 && $0.retries == 0 }) == true {
                     Label("Challenge solved independently", systemImage: "checkmark.circle")
-                        .font(.headline).foregroundStyle(Palette.accent)
+                        .font(.headline).foregroundStyle(palette.accent)
                 } else {
                     Text("You worked through the pattern. Revisit this session whenever you want to try the challenge without help.")
-                        .font(.body).foregroundStyle(Palette.secondaryText)
+                        .font(.body).foregroundStyle(palette.secondaryText)
                 }
                 JourneyOverview(completed: store.completedCount, total: store.lessons.count)
                 Button(action: { onDone() }) {
                     Text("Back to Your Day").font(.headline).frame(maxWidth: .infinity, minHeight: 50)
                 }
-                .buttonStyle(PrimaryButtonStyle())
+                .buttonStyle(.glassProminent)
+                .foregroundStyle(palette.buttonText)
                 Button("Practise This Session Again") {
                     store.start(lesson.id)
                 }
                 .frame(minHeight: 44)
                 Text("There is no streak to protect. Your progress will be here when you return.")
-                    .font(.footnote).foregroundStyle(Palette.secondaryText)
+                    .font(.footnote).foregroundStyle(palette.secondaryText)
             }
             .padding(24)
             .frame(maxWidth: 600)
@@ -621,7 +785,5 @@ struct LessonCompletionView: View {
 
 #Preview("Chess Break Home") {
     LearningHomeView(session: AppSession(game: GameModel(saveURL: nil), journey: JourneyStore(saveURL: nil)))
-        .foregroundStyle(.white)
-        .tint(Palette.accent)
-        .preferredColorScheme(.dark)
+        .modifier(AppAppearanceModifier())
 }
