@@ -2,12 +2,19 @@ import SwiftUI
 
 struct InformationView: View {
     let game: GameModel
+    let journey: JourneyStore
     @Environment(\.dismiss) private var dismiss
     @State private var confirmDelete = false
 
     var body: some View {
         NavigationStack {
             List {
+                Section("Take a Chess Break") {
+                    Text("Choose Take a Chess Break for a short Learn → Practise → Challenge session. All 30 sessions are free and available offline; there is no countdown.")
+                    Text("Hints reveal one step at a time: Notice, Understand, then Show the Move. A dashed outline identifies the suggested piece, and an arrow marks its destination. You still make the move yourself.")
+                    Text("Any legal move that meets the stated goal is accepted. A different legal move keeps the position unchanged so you can try again.")
+                    Text("Sessions remember where you stopped. Independent challenges are solved without hints or retries. Completed sessions stay completed when you revisit them, and days away never reset progress.")
+                }
                 Section("How to Play") {
                     Text("Choose Vs Computer or Pass and Play. Select one of your pieces, then select a legal destination. White moves first.")
                     Text("A dot marks a legal empty destination; a ring marks a capture. A solid square outline marks your selection. Dashed outlines show a hint. An exclamation mark identifies a checked king.")
@@ -37,20 +44,23 @@ struct InformationView: View {
                     }
                 }
                 Section("Local Data") {
-                    Text("Delete the saved game, move history, and preferences stored by this app on this device. This cannot be undone.")
+                    Text("Delete the saved game, move history, preferences, and learning progress stored by this app on this device. This cannot be undone.")
                     Button("Delete Saved Data", role: .destructive) { confirmDelete = true }
                 }
                 Section("About") {
                     Text(AppIdentity.name).font(.headline)
-                    Text("Offline chess with a computer opponent and local pass-and-play. No account or internet connection is needed to play.")
+                    Text("Short offline chess lessons, a computer opponent, and local pass-and-play. No account or internet connection is needed.")
                 }
             }
             .navigationTitle("Help & Privacy")
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
             .confirmationDialog("Delete all saved data?", isPresented: $confirmDelete, titleVisibility: .visible) {
-                Button("Delete Saved Data", role: .destructive) { game.deleteLocalData() }
+                Button("Delete Saved Data", role: .destructive) {
+                    game.deleteLocalData()
+                    journey.resetProgress()
+                }
                 Button("Cancel", role: .cancel) {}
-            } message: { Text("Your saved game and preferences will be removed from this device.") }
+            } message: { Text("Your saved game, preferences, and learning progress will be removed from this device.") }
         }
         .preferredColorScheme(.dark)
     }
@@ -60,7 +70,7 @@ struct PrivacyPolicyContent: View {
     var body: some View {
         Group {
             Text("This app does not collect, transmit, sell, or share personal data. It has no accounts, advertising, tracking, analytics, or third-party SDKs.")
-            Text("Your game position, move history, clocks, and preferences are stored locally on your device so you can resume play. They remain until replaced by another game or removed with Delete Saved Data. The operating system may include app data in device backups according to your backup settings.")
+            Text("Your game position, move history, clocks, preferences, and learning progress are stored locally on your device so you can resume. Game data remains until replaced by another game or removed with Delete Saved Data. Learning progress remains until removed with Delete Learning Progress or Delete Saved Data. The operating system may include app data in device backups according to your backup settings.")
             Text("No camera, microphone, contacts, location, or photo-library access is requested. Links to external support or privacy pages open outside the game and are governed by those websites’ policies.")
             Text("If you choose to contact support, the information you send is used to respond to your request. Do not include sensitive information.")
         }
@@ -69,5 +79,5 @@ struct PrivacyPolicyContent: View {
 }
 
 #Preview {
-    InformationView(game: GameModel(saveURL: nil))
+    InformationView(game: GameModel(saveURL: nil), journey: JourneyStore(saveURL: nil))
 }

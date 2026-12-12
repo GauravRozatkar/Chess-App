@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum AppIdentity {
-    static let name = "Chess – All in 1"
+    static let name = "Chess Break"
     // Supply real public destinations before submitting. No placeholder links ship in the UI.
     static let privacyURL: URL? = nil
     static let supportURL: URL? = nil
@@ -41,10 +41,7 @@ struct ContentView: View {
             if session.inGame {
                 GameView(game: game) { session.inGame = false }
             } else {
-                HomeView(game: game, onResume: { session.inGame = true }, onStart: {
-                    game.newGame()
-                    session.inGame = true
-                })
+                LearningHomeView(session: session)
             }
         }
         .foregroundStyle(.white)
@@ -77,6 +74,7 @@ struct ContentView: View {
 
 struct HomeView: View {
     @Bindable var game: GameModel
+    let journey: JourneyStore
     let onResume: () -> Void
     let onStart: () -> Void
     @State private var showInformation = false
@@ -116,7 +114,7 @@ struct HomeView: View {
             .frame(maxWidth: .infinity)
         }
         .background(Palette.bg.ignoresSafeArea())
-        .sheet(isPresented: $showInformation) { InformationView(game: game) }
+        .sheet(isPresented: $showInformation) { InformationView(game: game, journey: journey) }
         .confirmationDialog("Replace your unfinished game?", isPresented: $confirmNewGame, titleVisibility: .visible) {
             Button("Replace Game", role: .destructive, action: onStart)
             Button("Cancel", role: .cancel) {}
@@ -137,7 +135,7 @@ struct AppHeader: View {
                 .font(.largeTitle.bold())
                 .multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)
-            Text("Play offline. At your pace.")
+            Text("One small lesson. Five minutes. Anywhere.")
                 .font(.subheadline)
                 .foregroundStyle(Palette.secondaryText)
         }
@@ -576,15 +574,6 @@ struct BoardSquare: View {
                     } else {
                         Circle().strokeBorder(.black, lineWidth: 3).padding(2)
                     }
-                }
-                if position.c == (game.flipped ? 7 : 0) || position.r == (game.flipped ? 0 : 7) {
-                    Text(squareName(position))
-                        .font(.system(size: max(9, size * 0.18), weight: .semibold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 2)
-                        .background(.black, in: RoundedRectangle(cornerRadius: 2))
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-                        .accessibilityHidden(true)
                 }
                 if game.isKingHighlighted(position) {
                     Image(systemName: "exclamationmark")

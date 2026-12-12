@@ -1,7 +1,7 @@
-CHESS – ALL IN 1: RELEASE HANDOFF
+CHESS BREAK: RELEASE HANDOFF
 
 Remaining owner-supplied information
-- Confirm the final app name and rights to the app/icon assets.
+- Confirm availability of the proposed Chess Break name and rights to the app/icon assets.
 - Provide a real public support email and support-page URL.
 - Host PrivacyPolicy.html on a public HTTPS URL and provide that URL.
 - Configure these destinations in AppIdentity in ContentView.swift. No fake links are used.
@@ -23,18 +23,27 @@ App Store Connect
   to TestFlight and verify installation. An unsigned audit archive cannot be uploaded.
 
 Suggested review notes
-This is an offline chess game. No login, demo account, internet connection, purchases,
-or special permissions are needed. Choose Vs Computer or Pass and Play, then Start New
-Game. Select a piece and a legal destination. Hint, Undo, Flip, and clock options are
-included. Save & Menu and system interruptions pause casual play. Games are saved on
-the device. How to Play, Privacy & Support contains the privacy policy and local-data
-deletion control. New-game settings do not alter an existing resumable game.
+This is an offline chess learning app with 30 free sessions. Each session has Learn,
+Practise, and Challenge steps. Tap Take a Break on the home screen or choose any session
+in Your Journey. Select a piece and a legal destination to solve the stated goal.
+Notice, Understand, and Show the move reveal progressively stronger hints without
+playing automatically. Alternative moves satisfying the goal are accepted. Sessions
+revisit five concepts using mirrored and opposite-side practice positions. Completed
+sessions and independent challenges are tracked locally; no calendar streaks exist.
+Play a Full Game opens computer or pass-and-play chess with optional clocks. No login,
+demo account, internet connection, purchases, or special permissions are needed.
+How to Play, Privacy & Support includes privacy information and Delete Saved Data;
+Progress also offers Delete Learning Progress. Free-play saves and lesson progress are
+separate. New-game settings do not alter an existing resumable game.
 
 Validation
-- December 12, 2026: 26 Swift Testing checks passed; app build and unsigned iOS
+- December 12, 2026: 40 Swift Testing checks passed; app build and unsigned iOS
   Release archive succeeded. Simulator gameplay, save/resume, menu selection,
   portrait/landscape interaction, largest-text previews, and iPad layout checked.
-- Unsigned audit archive: /private/tmp/ChessAllIn1-ReleaseAudit-20261212.xcarchive
+- Chess Break unsigned Release archive: /private/tmp/ChessBreak-ReleaseAudit-20261212.xcarchive
+- Chess Break learning UI checked at the largest Dynamic Type size and on iPad in
+  landscape. Simulator verified hints, wrong moves, stage transitions, save/resume,
+  challenge completion, the 1-of-30 progress update, library navigation, and freeplay resume.
 - Use the Chess - All in 1 scheme to build the app first.
 - Use the ChessAllIn1Tests scheme to run the Swift Testing suite in Debug. The bundle
   loader points to Xcode's Debug app dylib, so build the app before the test scheme.

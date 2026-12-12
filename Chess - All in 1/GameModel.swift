@@ -555,14 +555,16 @@ final class GameModel {
 @MainActor @Observable
 final class AppSession {
     let game: GameModel
+    let journey: JourneyStore
     var inGame = false {
         didSet { updatePlayback() }
     }
 
     @ObservationIgnored private var activeScenes: Set<UUID> = []
 
-    init(game: GameModel? = nil) {
+    init(game: GameModel? = nil, journey: JourneyStore? = nil) {
         self.game = game ?? GameModel()
+        self.journey = journey ?? JourneyStore()
     }
 
     func setSceneActive(_ active: Bool, id: UUID) {
@@ -577,7 +579,7 @@ final class AppSession {
 }
 
 extension ChessState {
-    var isValidSavedPosition: Bool {
+    nonisolated var isValidSavedPosition: Bool {
         guard board.count == 8, board.allSatisfy({ $0.count == 8 }), halfmoveClock >= 0 else { return false }
         let pieces = board.flatMap { $0 }.compactMap { $0 }
         guard !board[0].contains(where: { $0?.type == .pawn }),
