@@ -66,3 +66,9 @@ https://developer.apple.com/app-store/submitting/
 https://developer.apple.com/design/human-interface-guidelines/accessibility
 Material-adjudication cross-check:
 https://github.com/niklasf/python-chess/blob/master/chess/__init__.py
+
+TestFlight upload
+- December 12, 2026: Signed archive and App Store Connect upload succeeded using
+  the KAPIL JESWANI team. Apple accepted the package for processing.
+- After processing, assign the build to the internal tester group in App Store Connect.
+- External testing requires test information, an external group, and TestFlight App Review.
