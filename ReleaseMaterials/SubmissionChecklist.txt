@@ -1,0 +1,53 @@
+CHESS – ALL IN 1: RELEASE HANDOFF
+
+Remaining owner-supplied information
+- Confirm the final app name and rights to the app/icon assets.
+- Provide a real public support email and support-page URL.
+- Host PrivacyPolicy.html on a public HTTPS URL and provide that URL.
+- Configure these destinations in AppIdentity in ContentView.swift. No fake links are used.
+- Confirm the intended paid Apple Developer Program account and App Store Connect app record.
+
+App Store Connect
+- Use the matching bundle ID and a unique build number for each upload.
+- Supply actual iPhone and iPad screenshots, description, subtitle, keywords, category,
+  copyright owner, support URL, privacy-policy URL, review contact, and review notes.
+- Answer the current age-rating questionnaire accurately. No ads, chat, user-generated
+  content, gambling, account creation, tracking, purchases, or subscriptions exist in this build.
+- App Privacy: the current app code transmits no data and contains no third-party SDKs.
+  Reassess the answers whenever SDKs, analytics, accounts, or networking are added.
+- Export compliance: only system-provided encryption is used; the app declares no
+  non-exempt encryption. Reassess if custom cryptography is added.
+- Complete agreements, pricing/availability, tax/banking if applicable, and regional
+  developer/trader information requested by App Store Connect.
+- Validate a SIGNED release archive with the intended developer account, then upload
+  to TestFlight and verify installation. An unsigned audit archive cannot be uploaded.
+
+Suggested review notes
+This is an offline chess game. No login, demo account, internet connection, purchases,
+or special permissions are needed. Choose Vs Computer or Pass and Play, then Start New
+Game. Select a piece and a legal destination. Hint, Undo, Flip, and clock options are
+included. Save & Menu and system interruptions pause casual play. Games are saved on
+the device. How to Play, Privacy & Support contains the privacy policy and local-data
+deletion control. New-game settings do not alter an existing resumable game.
+
+Validation
+- December 12, 2026: 26 Swift Testing checks passed; app build and unsigned iOS
+  Release archive succeeded. Simulator gameplay, save/resume, menu selection,
+  portrait/landscape interaction, largest-text previews, and iPad layout checked.
+- Unsigned audit archive: /private/tmp/ChessAllIn1-ReleaseAudit-20261212.xcarchive
+- Use the Chess - All in 1 scheme to build the app first.
+- Use the ChessAllIn1Tests scheme to run the Swift Testing suite in Debug. The bundle
+  loader points to Xcode's Debug app dylib, so build the app before the test scheme.
+- The app supports iPhone and iPad; native macOS and visionOS targets are excluded.
+- Perform final VoiceOver and Switch Control interaction checks on physical hardware
+  before claiming accessibility support in App Store Connect.
+- The engine recognizes standard material-based dead positions. It does not solve
+  arbitrary fortress/forced-line dead positions and must not be marketed as a certified
+  tournament arbiter or a grandmaster-strength engine.
+
+Primary references
+https://developer.apple.com/app-store/review/guidelines/
+https://developer.apple.com/app-store/submitting/
+https://developer.apple.com/design/human-interface-guidelines/accessibility
+Material-adjudication cross-check:
+https://github.com/niklasf/python-chess/blob/master/chess/__init__.py
