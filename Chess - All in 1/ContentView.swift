@@ -67,162 +67,170 @@ struct ContentView: View {
 struct HomeView: View {
     @Environment(\.chessPalette) private var palette
     @Bindable var game: GameModel
-    let journey: JourneyStore
     let onResume: () -> Void
     let onStart: () -> Void
-    @State private var showInformation = false
     @State private var confirmNewGame = false
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 24) {
-                Text("Play your way").font(.title2.bold()).frame(maxWidth: .infinity, alignment: .leading)
-                NewGameSettingsView(settings: $game.settings)
+        Form {
+            NewGameSettingsView(settings: $game.settings)
+            Section {
+                Button {
+                    if game.canResume { confirmNewGame = true } else { onStart() }
+                } label: {
+                    Text("Start New Game")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.glassProminent)
+                .foregroundStyle(palette.buttonText)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+                .accessibilityIdentifier("startNewGame")
+                // Anchored to the button so the dialog presents from where the user tapped.
+                .confirmationDialog("Replace your unfinished game?", isPresented: $confirmNewGame, titleVisibility: .visible) {
+                    Button("Replace Game", role: .destructive, action: onStart)
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text("Starting a new game removes the saved position and move history.")
+                }
                 if game.canResume {
                     Button(action: onResume) {
                         Label("Resume Game", systemImage: "play.fill")
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.glass)
+                    .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 0, trailing: 0))
+                    .listRowBackground(Color.clear)
                 }
-                Button {
-                    if game.canResume { confirmNewGame = true } else { onStart() }
-                } label: {
-                    Text("Start New Game")
-                        .font(.title2.bold())
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .padding(.vertical, 6)
-                }
-                .buttonStyle(.glassProminent)
-                .foregroundStyle(palette.buttonText)
+            } footer: {
                 Text("Offline play. No account needed. Games pause when you leave play or switch apps.")
-                    .font(.footnote)
-                    .foregroundStyle(palette.secondaryText)
+                    .frame(maxWidth: .infinity)
                     .multilineTextAlignment(.center)
-                Button("How to Play, Privacy & Support") { showInformation = true }
-                    .foregroundStyle(.primary)
-                    .frame(minHeight: 44)
+                    .padding(.top, 8)
             }
-            .padding(20)
-            .frame(maxWidth: 600)
-            .frame(maxWidth: .infinity)
         }
+        .scrollContentBackground(.hidden)
         .background(palette.bg.ignoresSafeArea())
-        .sheet(isPresented: $showInformation) { InformationView(game: game, journey: journey) }
-        .confirmationDialog("Replace your unfinished game?", isPresented: $confirmNewGame, titleVisibility: .visible) {
-            Button("Replace Game", role: .destructive, action: onStart)
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Starting a new game removes the saved position and move history.")
-        }
     }
 }
 
+/// Native grouped settings for the next game. Short option sets use segmented
+/// controls so a single tap changes them; longer sets use inline menu pickers.
 struct NewGameSettingsView: View {
-    @Environment(\.chessPalette) private var palette
     @Binding var settings: GameSettings
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            Text("New Game Settings").font(.headline).accessibilityAddTraits(.isHeader)
-            Menu {
-                Picker("Mode", selection: $settings.mode) {
-                    ForEach(GameSettings.Mode.allCases, id: \.self) { mode in Text(mode.rawValue).tag(mode) }
-                }
-            } label: {
-                SettingMenuLabel(title: "Mode", value: settings.mode.rawValue)
+        Section("Game") {
+            OptionPicker("Mode", selection: $settings.mode) {
+                ForEach(GameSettings.Mode.allCases, id: \.self) { mode in Text(mode.rawValue).tag(mode) }
             }
-            .accessibilityLabel("Mode")
-            .accessibilityValue(settings.mode.rawValue)
+            .accessibilityIdentifier("modePicker")
             if settings.mode == .computer {
-                Menu {
-                    Picker("Level", selection: $settings.level) {
-                        Text("Easy").tag(1)
-                        Text("Medium").tag(2)
-                        Text("Hard").tag(3)
-                    }
-                } label: {
-                    SettingMenuLabel(title: "Level", value: ["Easy", "Medium", "Hard"][settings.level - 1])
+                OptionPicker("Level", selection: $settings.level) {
+                    Text("Easy").tag(1)
+                    Text("Medium").tag(2)
+                    Text("Hard").tag(3)
                 }
-                .accessibilityLabel("Level")
-                .accessibilityValue(["Easy", "Medium", "Hard"][settings.level - 1])
-                Menu {
-                    Picker("Play as", selection: $settings.colorChoice) {
-                        Text("White").tag(0)
-                        Text("Black").tag(1)
-                        Text("Random").tag(2)
-                    }
-                } label: {
-                    SettingMenuLabel(title: "Play as", value: ["White", "Black", "Random"][settings.colorChoice])
+                .accessibilityIdentifier("levelPicker")
+                OptionPicker("Play as", selection: $settings.colorChoice) {
+                    Text("White").tag(0)
+                    Text("Black").tag(1)
+                    Text("Random").tag(2)
                 }
-                .accessibilityLabel("Play as")
-                .accessibilityValue(["White", "Black", "Random"][settings.colorChoice])
+                .accessibilityIdentifier("colorPicker")
             }
-            Menu {
-                Picker("Clock per player", selection: $settings.timeControl) {
-                    Text("No clock").tag(0)
-                    Text("3 minutes").tag(3)
-                    Text("5 minutes").tag(5)
-                    Text("10 minutes").tag(10)
-                }
-            } label: {
-                SettingMenuLabel(title: "Clock per player", value: settings.timeControl == 0 ? "No clock" : "\(settings.timeControl) minutes")
+            MenuRowPicker("Clock", value: settings.timeControl == 0 ? "No clock" : "\(settings.timeControl) minutes",
+                          selection: $settings.timeControl) {
+                Text("No clock").tag(0)
+                Text("3 minutes").tag(3)
+                Text("5 minutes").tag(5)
+                Text("10 minutes").tag(10)
             }
-            .accessibilityLabel("Clock per player")
-            .accessibilityValue(settings.timeControl == 0 ? "No clock" : "\(settings.timeControl) minutes")
-            Text("Board Theme").font(.subheadline.bold())
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: dynamicTypeSize.isAccessibilitySize ? 180 : 110))], spacing: 12) {
-                ForEach(Array(BoardTheme.all.enumerated()), id: \.element.id) { index, theme in
-                    Button { settings.themeIndex = index } label: {
-                        HStack(spacing: 8) {
-                            Image(systemName: settings.themeIndex == index ? "checkmark.circle.fill" : "circle")
-                            Text(theme.name)
-                        }
-                        .font(.body)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .foregroundStyle(.primary)
-                        .padding(6)
-                        .background(palette.bg, in: RoundedRectangle(cornerRadius: 10))
-                        .overlay(RoundedRectangle(cornerRadius: 10).stroke(settings.themeIndex == index ? palette.accent : Color.secondary.opacity(0.5), lineWidth: 2))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("\(theme.name) board")
-                    .accessibilityAddTraits(settings.themeIndex == index ? .isSelected : [])
-                }
-            }
-            Toggle("Haptic feedback", isOn: $settings.hapticsOn)
-            Toggle("Show legal moves", isOn: $settings.showHints)
+            .accessibilityIdentifier("clockPicker")
         }
-        .pickerStyle(.menu)
-        .foregroundStyle(.primary)
-        .padding(20)
-        .background(palette.card, in: RoundedRectangle(cornerRadius: 18))
+        Section("Board") {
+            MenuRowPicker("Theme", value: BoardTheme.all[min(max(0, settings.themeIndex), BoardTheme.all.count - 1)].name,
+                          selection: $settings.themeIndex) {
+                ForEach(Array(BoardTheme.all.enumerated()), id: \.element.id) { index, theme in
+                    Text(theme.name).tag(index)
+                }
+            }
+            .accessibilityIdentifier("themePicker")
+            Toggle("Show legal moves", isOn: $settings.showHints)
+            Toggle("Haptic feedback", isOn: $settings.hapticsOn)
+        }
+        .animation(.default, value: settings.mode)
     }
 }
 
-struct SettingMenuLabel: View {
-    @Environment(\.chessPalette) private var palette
-    let title: LocalizedStringResource
+/// A full-width form row that opens its options directly in one menu (no submenu).
+/// Unlike a plain `.menu` picker, the entire row is tappable.
+struct MenuRowPicker<Value: Hashable, Content: View>: View {
+    let title: LocalizedStringKey
     let value: String
+    @Binding var selection: Value
+    @ViewBuilder let content: Content
+
+    init(_ title: LocalizedStringKey, value: String, selection: Binding<Value>, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.value = value
+        self._selection = selection
+        self.content = content()
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.subheadline).foregroundStyle(palette.secondaryText)
-            HStack(alignment: .top, spacing: 12) {
-                Text(value)
-                    .font(.body)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+        Menu {
+            Picker(title, selection: $selection) { content }
+                .pickerStyle(.inline)
+                .labelsHidden()
+        } label: {
+            HStack {
+                // Explicit colors: hierarchical styles would resolve against the menu's tint.
+                Text(title).foregroundStyle(Color.primary)
+                Spacer()
+                Text(value).foregroundStyle(Color.secondary)
                 Image(systemName: "chevron.up.chevron.down")
-                    .font(.body)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Color.secondary)
                     .accessibilityHidden(true)
             }
-            .foregroundStyle(palette.accent)
+            .frame(minHeight: 32)
+            .contentShape(Rectangle())
         }
-        .multilineTextAlignment(.leading)
-        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-        .contentShape(Rectangle())
+        .accessibilityLabel(Text(title))
+        .accessibilityValue(value)
+    }
+}
+
+/// A labelled segmented picker that falls back to a menu at accessibility text sizes,
+/// where segments would truncate.
+struct OptionPicker<Value: Hashable, Content: View>: View {
+    let title: LocalizedStringKey
+    @Binding var selection: Value
+    @ViewBuilder let content: Content
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    init(_ title: LocalizedStringKey, selection: Binding<Value>, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self._selection = selection
+        self.content = content()
+    }
+
+    var body: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            Picker(title, selection: $selection) { content }
+                .pickerStyle(.menu)
+        } else {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(title).font(.subheadline).foregroundStyle(.secondary)
+                Picker(title, selection: $selection) { content }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+            }
+            .padding(.vertical, 4)
+            .accessibilityElement(children: .contain)
+        }
     }
 }
 
@@ -230,7 +238,6 @@ struct GameView: View {
     @Environment(\.chessPalette) private var palette
     @Bindable var game: GameModel
     let onExit: () -> Void
-    @State private var showMenu = false
     @State private var confirmNew = false
     @State private var confirmResign = false
     @State private var confirmDraw = false
@@ -246,8 +253,7 @@ struct GameView: View {
                 if wide {
                     HStack(alignment: .top, spacing: 20) {
                         BoardView(game: game).frame(width: boardSize, height: boardSize)
-                        GameDetailsView(game: game, onExit: onExit, onMenu: { showMenu = true },
-                                        onNew: { confirmNew = true })
+                        GameDetailsView(game: game, actions: menuActions, onNew: { confirmNew = true })
                             .frame(maxWidth: 500)
                     }
                     .padding(16)
@@ -265,7 +271,7 @@ struct GameView: View {
                         if game.status.isOver { GameResultView(status: game.status, onRematch: { game.newGame(useDraftSettings: false) }, onExit: onExit) }
                         if let hint = game.hintDescription { Text(hint).font(.body).accessibilityIdentifier("hintDescription") }
                         MoveStrip(log: game.log)
-                        GameToolbar(game: game, onMenu: { showMenu = true }, onNew: { confirmNew = true })
+                        GameToolbar(game: game, actions: menuActions, onNew: { confirmNew = true })
                     }
                     .padding(12)
                     .frame(maxWidth: 624)
@@ -276,14 +282,6 @@ struct GameView: View {
         .background(palette.bg.ignoresSafeArea())
         .sheet(isPresented: Binding(get: { game.pendingPromotion != nil }, set: { if !$0 { game.cancelPromotion() } })) {
             PromotionView(game: game)
-        }
-        .confirmationDialog("Game Menu", isPresented: $showMenu, titleVisibility: .visible) {
-            if !game.status.isOver {
-                Button("Resign") { confirmResign = true }
-                if game.drawClaim != nil { Button("Claim Draw") { confirmDraw = true } }
-            }
-            Button("Save & Return to Menu", action: onExit)
-            Button("Cancel", role: .cancel) {}
         }
         .alert("Start a new game?", isPresented: $confirmNew) {
             Button("Replace Game", role: .destructive) { game.newGame(useDraftSettings: false) }
@@ -298,23 +296,32 @@ struct GameView: View {
             Button("Cancel", role: .cancel) {}
         } message: { Text(game.drawClaimMessage) }
     }
+
+    private var menuActions: GameMenuActions {
+        GameMenuActions(onExit: onExit, onResign: { confirmResign = true }, onClaimDraw: { confirmDraw = true })
+    }
+}
+
+struct GameMenuActions {
+    let onExit: () -> Void
+    let onResign: () -> Void
+    let onClaimDraw: () -> Void
 }
 
 struct GameDetailsView: View {
     let game: GameModel
-    let onExit: () -> Void
-    let onMenu: () -> Void
+    let actions: GameMenuActions
     let onNew: () -> Void
 
     var body: some View {
         VStack(spacing: 16) {
-            GameHeaderView(status: game.statusText, onExit: onExit)
+            GameHeaderView(status: game.statusText, onExit: actions.onExit)
             PlayerBar(game: game, color: game.flipped ? .white : .black)
             PlayerBar(game: game, color: game.flipped ? .black : .white)
-            if game.status.isOver { GameResultView(status: game.status, onRematch: { game.newGame(useDraftSettings: false) }, onExit: onExit) }
+            if game.status.isOver { GameResultView(status: game.status, onRematch: { game.newGame(useDraftSettings: false) }, onExit: actions.onExit) }
             if let hint = game.hintDescription { Text(hint).font(.body) }
             MoveStrip(log: game.log)
-            GameToolbar(game: game, onMenu: onMenu, onNew: onNew)
+            GameToolbar(game: game, actions: actions, onNew: onNew)
         }
     }
 }
@@ -327,6 +334,7 @@ struct GameHeaderView: View {
         VStack(spacing: 8) {
             Button(action: onExit) { Label("Save & Menu", systemImage: "chevron.left").frame(minHeight: 44) }
                 .foregroundStyle(.primary)
+                .frame(maxWidth: .infinity, alignment: .leading)
             Text(status)
                 .font(.headline)
                 .multilineTextAlignment(.center)
@@ -339,12 +347,30 @@ struct GameHeaderView: View {
 
 struct GameToolbar: View {
     let game: GameModel
-    let onMenu: () -> Void
+    let actions: GameMenuActions
     let onNew: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 95))], spacing: 12) {
-            Button(action: onMenu) { Label("Menu", systemImage: "line.3.horizontal") }
+        // One row of five compact controls at standard text sizes; wraps at accessibility sizes.
+        LazyVGrid(columns: dynamicTypeSize.isAccessibilitySize
+                  ? [GridItem(.adaptive(minimum: 140), spacing: 8)]
+                  : Array(repeating: GridItem(.flexible(), spacing: 8), count: 5), spacing: 8) {
+            // Native pull-down menu that opens from the button itself.
+            Menu {
+                Button("Save & Return to Menu", systemImage: "chevron.left", action: actions.onExit)
+                if !game.status.isOver {
+                    Divider()
+                    if game.drawClaim != nil {
+                        Button("Claim Draw", systemImage: "equal.circle", action: actions.onClaimDraw)
+                    }
+                    Button("Resign", systemImage: "flag", role: .destructive, action: actions.onResign)
+                }
+            } label: {
+                Label("Menu", systemImage: "line.3.horizontal")
+            }
+            .accessibilityIdentifier("gameMenu")
             Button(action: game.undo) { Label("Undo", systemImage: "arrow.uturn.backward") }
                 .disabled(game.history.isEmpty)
             Button(action: game.requestHint) { Label("Hint", systemImage: "lightbulb") }
@@ -356,9 +382,20 @@ struct GameToolbar: View {
             Button(action: onNew) { Label("New", systemImage: "plus") }
         }
         .buttonStyle(.bordered)
-        .controlSize(.large)
+        .buttonBorderShape(.roundedRectangle(radius: 14))
         .foregroundStyle(.primary)
-        .labelStyle(.titleOnly)
+        .labelStyle(GameControlLabelStyle())
+    }
+}
+
+/// Icon above a small caption, filling its grid cell so all controls share one width.
+struct GameControlLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(spacing: 4) {
+            configuration.icon.font(.title3)
+            configuration.title.font(.caption).lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, minHeight: 48)
     }
 }
 

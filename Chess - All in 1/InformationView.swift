@@ -47,6 +47,15 @@ struct InformationView: View {
                 Section("Local Data") {
                     Text("Delete the saved game, move history, preferences, and learning progress stored by this app on this device. This cannot be undone.")
                     Button("Delete Saved Data", role: .destructive) { confirmDelete = true }
+                        .confirmationDialog("Delete all saved data?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                            Button("Delete Saved Data", role: .destructive) {
+                                game.deleteLocalData()
+                                journey.resetProgress()
+                                UserDefaults.standard.removeObject(forKey: "appAppearance")
+                                UserDefaults.standard.removeObject(forKey: "learningHaptics")
+                            }
+                            Button("Cancel", role: .cancel) {}
+                        } message: { Text("Your saved game, preferences, and learning progress will be removed from this device.") }
                 }
                 Section("About") {
                     Text(AppIdentity.name).font(.headline)
@@ -57,15 +66,6 @@ struct InformationView: View {
             .background(palette.bg)
             .navigationTitle("Help & Privacy")
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-            .confirmationDialog("Delete all saved data?", isPresented: $confirmDelete, titleVisibility: .visible) {
-                Button("Delete Saved Data", role: .destructive) {
-                    game.deleteLocalData()
-                    journey.resetProgress()
-                    UserDefaults.standard.removeObject(forKey: "appAppearance")
-                    UserDefaults.standard.removeObject(forKey: "learningHaptics")
-                }
-                Button("Cancel", role: .cancel) {}
-            } message: { Text("Your saved game, preferences, and learning progress will be removed from this device.") }
         }
     }
 }

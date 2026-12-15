@@ -33,7 +33,7 @@ struct LearningHomeView: View {
             }
             Tab("Play", systemImage: "checkerboard.rectangle", value: .play) {
                 DashboardNavigation(title: "Play", session: session) {
-                    HomeView(game: session.game, journey: session.journey,
+                    HomeView(game: session.game,
                              onResume: { session.inGame = true },
                              onStart: { session.game.newGame(); session.inGame = true })
                 }
@@ -427,15 +427,18 @@ struct JourneyProgressView: View {
             }
             Section {
                 Button("Delete Learning Progress", role: .destructive) { confirmReset = true }
+                    .accessibilityIdentifier("deleteLearningProgress")
+                    // Attached to the button (not the List) so the dialog is anchored to
+                    // the row that was tapped instead of appearing at the top of the screen.
+                    .confirmationDialog("Delete learning progress?", isPresented: $confirmReset, titleVisibility: .visible) {
+                        Button("Delete Learning Progress", role: .destructive) { store.resetProgress() }
+                        Button("Cancel", role: .cancel) {}
+                    } message: { Text("Completed sessions, independent challenges, and unfinished lessons will be removed from this device.") }
             } footer: { Text("This resets your sessions and learning progress. Your regular chess game is kept.") }
         }
         .scrollContentBackground(.hidden)
         .background(palette.bg)
         .navigationTitle("Progress")
-        .confirmationDialog("Delete learning progress?", isPresented: $confirmReset, titleVisibility: .visible) {
-            Button("Delete Learning Progress", role: .destructive) { store.resetProgress() }
-            Button("Cancel", role: .cancel) {}
-        } message: { Text("Completed sessions, independent challenges, and unfinished lessons will be removed from this device.") }
     }
 }
 
