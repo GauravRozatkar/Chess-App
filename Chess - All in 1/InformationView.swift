@@ -10,8 +10,8 @@ struct InformationView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("Take a Chess Break") {
-                    Text("Choose Take a Chess Break for a short Learn → Practise → Challenge session. All 30 sessions are free and available offline; there is no countdown.")
+                Section("Chess Break Sessions") {
+                    Text("Tap Start Break on Home, or open any session in Learn, for a short Learn → Practise → Challenge session. All 30 sessions are free and available offline; there is no countdown.")
                     Text("Hints reveal one step at a time: Notice, Understand, then Show the Move. A dashed outline identifies the suggested piece, and an arrow marks its destination. You still make the move yourself.")
                     Text("Any legal move that meets the stated goal is accepted. A different legal move keeps the position unchanged so you can try again.")
                     Text("Sessions remember where you stopped. Independent challenges are solved without hints or retries. Completed sessions stay completed when you revisit them, and days away never reset progress.")
@@ -25,7 +25,7 @@ struct InformationView: View {
                 }
                 Section("Draws") {
                     Text("Stalemate and recognized insufficient-material positions end automatically. Fivefold repetition and 75 moves by each side without a pawn move or capture also end automatically; checkmate takes precedence.")
-                    Text("The Game Menu offers Claim Draw when threefold repetition or the 50-move rule permits it, including an indicated intended move. Confirming ends the game. The computer claims available draws on its turn.")
+                    Text("The in-game Menu offers Claim Draw when threefold repetition or the 50-move rule permits it, including an indicated intended move. Confirming ends the game. The computer claims available draws on its turn.")
                     Text("If a clock expires, the result is a draw when the opponent lacks mating material. This is a casual offline game with undo and pausing, not a tournament clock.")
                 }
                 Section("Privacy Policy") {

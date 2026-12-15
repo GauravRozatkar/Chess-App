@@ -463,7 +463,7 @@ struct LessonPlayerView: View {
                             .padding()
                     }
                 } else {
-                    Text("Choose a session from Your Journey to begin.").padding()
+                    Text("Choose a session from Learn to begin.").padding()
                 }
             }
             .safeAreaInset(edge: .bottom) {

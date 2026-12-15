@@ -32,9 +32,8 @@ revisit five concepts using mirrored and opposite-side practice positions. Compl
 sessions and independent challenges are tracked locally; no calendar streaks exist.
 Play opens computer or pass-and-play chess with optional clocks. No login,
 demo account, internet connection, purchases, or special permissions are needed.
-How to Play, Privacy & Support includes privacy information and Delete Saved Data;
-Progress also offers Delete Learning Progress. Settings & Help, available from the gear
-button, offers System, Light, Dark, and Night appearance choices and optional lesson
+The gear button (Settings & Help) opens Help & Privacy, with privacy information and
+Delete Saved Data; Progress also offers Delete Learning Progress. The same menu offers System, Light, Dark, and Night appearance choices and optional lesson
 haptics. How it works is an optional introductory sheet. Free-play saves and lesson progress are
 separate. New-game settings do not alter an existing resumable game.
 
