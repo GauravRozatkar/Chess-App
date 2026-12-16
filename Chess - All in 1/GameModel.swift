@@ -16,10 +16,48 @@ struct GameSettings: Codable, Equatable {
     var themeIndex = 0
     var hapticsOn = true
     var showHints = true
+    /// Move-list notation is for experienced players, so it is hidden by default.
+    var showMoveList = false
+
+    init() {}
+
+    private enum CodingKeys: String, CodingKey {
+        case mode, level, colorChoice, timeControl, themeIndex, hapticsOn, showHints
+        // New key so the move list starts hidden, even where an earlier build saved it as shown.
+        case showMoveList = "moveListVisible"
+    }
+
+    // Custom decoding keeps saves from earlier versions readable when new settings are added.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let defaults = GameSettings()
+        mode = try container.decodeIfPresent(Mode.self, forKey: .mode) ?? defaults.mode
+        level = try container.decodeIfPresent(Int.self, forKey: .level) ?? defaults.level
+        colorChoice = try container.decodeIfPresent(Int.self, forKey: .colorChoice) ?? defaults.colorChoice
+        timeControl = try container.decodeIfPresent(Int.self, forKey: .timeControl) ?? defaults.timeControl
+        themeIndex = try container.decodeIfPresent(Int.self, forKey: .themeIndex) ?? defaults.themeIndex
+        hapticsOn = try container.decodeIfPresent(Bool.self, forKey: .hapticsOn) ?? defaults.hapticsOn
+        showHints = try container.decodeIfPresent(Bool.self, forKey: .showHints) ?? defaults.showHints
+        showMoveList = try container.decodeIfPresent(Bool.self, forKey: .showMoveList) ?? defaults.showMoveList
+    }
 
     var isValid: Bool {
         (1...3).contains(level) && (0...2).contains(colorChoice)
-            && [0, 3, 5, 10].contains(timeControl) && (0..<4).contains(themeIndex)
+            && Self.supportedClocks.contains(timeControl) && (0..<4).contains(themeIndex)
+    }
+
+    /// Minutes per player offered for new games; 0 means no clock.
+    static let clockOptions = [0, 10, 30, 60, 480]
+    /// Also accepts clocks offered by earlier versions so existing saved games still open.
+    static let supportedClocks: Set<Int> = Set(clockOptions).union([3, 5, 15])
+
+    static func clockName(_ minutes: Int) -> String {
+        switch minutes {
+        case 0: "No clock"
+        case 60: "1 hour"
+        case let m where m > 60 && m.isMultiple(of: 60): "\(m / 60) hours"
+        default: "\(minutes) minutes"
+        }
     }
 }
 
@@ -86,6 +124,9 @@ final class GameModel {
     @ObservationIgnored private var lastTick: ContinuousClock.Instant?
     @ObservationIgnored private let saveURL: URL?
 
+    /// Minimum time the computer appears to think, so its reply is easy to follow.
+    static let computerMoveDelay: Duration = .milliseconds(1500)
+
     init(saveURL: URL? = GameModel.defaultSaveURL) {
         self.saveURL = saveURL
         restore()
@@ -103,6 +144,7 @@ final class GameModel {
     var themeIndex: Int { settings.themeIndex }
     var hapticsOn: Bool { settings.hapticsOn }
     var showHints: Bool { settings.showHints }
+    var showMoveList: Bool { settings.showMoveList }
     var levelName: String { ["Easy", "Medium", "Hard"][level - 1] }
     var isHumanTurn: Bool { mode == .twoPlayer || state.turn == playerColor }
     var canResume: Bool { hasGame && !status.isOver }
@@ -510,8 +552,12 @@ final class GameModel {
         let difficulty = level
         let worker = Task.detached(priority: .userInitiated) { ChessAI.bestMove(state: snapshot, level: difficulty) }
         work = worker
+        let started = ContinuousClock.now
         Task { [weak self] in
             let move = await worker.value
+            // Give the player a moment to see their own move land before the reply appears.
+            let remaining = GameModel.computerMoveDelay - (ContinuousClock.now - started)
+            if remaining > .zero { try? await Task.sleep(for: remaining) }
             guard let self, currentGeneration == self.generation, self.isPlaying else { return }
             self.isThinking = false
             self.work = nil

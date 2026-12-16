@@ -24,13 +24,13 @@ App Store Connect
 
 Suggested review notes
 This is an offline chess learning app with 30 free sessions. Each session has Learn,
-Practise, and Challenge steps. Tap Start Break on Home, or use Learn to preview and open any session.
-Home, Learn, Play, and Progress are native navigation tabs. Select a piece and a legal destination to solve the stated goal.
+Practise, and Challenge steps. Tap Start Break at the top of Learn, or preview and open any session there.
+Home (play), Learn, and Progress are native navigation tabs. Select a piece and a legal destination to solve the stated goal.
 Notice, Understand, and Show the move reveal progressively stronger hints without
 playing automatically. Alternative moves satisfying the goal are accepted. Sessions
 revisit five concepts using mirrored and opposite-side practice positions. Completed
 sessions and independent challenges are tracked locally; no calendar streaks exist.
-Play opens computer or pass-and-play chess with optional clocks. No login,
+Home starts computer or pass-and-play chess with optional clocks; the computer pauses about 1.5 seconds before replying. No login,
 demo account, internet connection, purchases, or special permissions are needed.
 The gear button (Settings & Help) opens Help & Privacy, with privacy information and
 Delete Saved Data; Progress also offers Delete Learning Progress. The same menu offers System, Light, Dark, and Night appearance choices and optional lesson

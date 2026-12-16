@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum DashboardTab: Hashable {
-    case home, learn, play, progress
+    case home, learn, progress
 }
 
 struct LearningHomeView: View {
@@ -18,24 +18,22 @@ struct LearningHomeView: View {
 
     var body: some View {
         TabView(selection: $selectedTab) {
-            Tab("Home", systemImage: "house.fill", value: .home) {
+            // Home is where you play; lessons live in their own tab.
+            Tab("Home", systemImage: "checkerboard.rectangle", value: .home) {
                 DashboardNavigation(title: AppIdentity.name, session: session) {
-                    CompactHomeView(session: session, onStart: startLesson, onPreview: { previewLesson = $0 },
-                                    onProgress: { selectedTab = .progress })
+                    HomeView(game: session.game,
+                             onResume: { session.inGame = true },
+                             onStart: { session.game.newGame(); session.inGame = true })
                 }
             }
             Tab("Learn", systemImage: "book.closed.fill", value: .learn) {
                 DashboardNavigation(title: "Learn", session: session) {
-                    LessonLibraryView(store: session.journey) { id in
+                    LessonLibraryView(store: session.journey, onOpen: { id in
                         previewLesson = session.journey.lessons.first { $0.id == id }
+                    }) {
+                        NextBreakCard(journey: session.journey, onStart: startLesson,
+                                      onPreview: { previewLesson = $0 })
                     }
-                }
-            }
-            Tab("Play", systemImage: "checkerboard.rectangle", value: .play) {
-                DashboardNavigation(title: "Play", session: session) {
-                    HomeView(game: session.game,
-                             onResume: { session.inGame = true },
-                             onStart: { session.game.newGame(); session.inGame = true })
                 }
             }
             Tab("Progress", systemImage: "chart.bar.fill", value: .progress) {
@@ -99,79 +97,50 @@ struct DashboardNavigation<Content: View>: View {
     }
 }
 
-struct CompactHomeView: View {
-    let session: AppSession
+/// The suggested next lesson, shown at the top of the Learn tab.
+struct NextBreakCard: View {
+    let journey: JourneyStore
     let onStart: (String) -> Void
     let onPreview: (BreakLesson) -> Void
-    let onProgress: () -> Void
     @Environment(\.chessPalette) private var palette
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                Text("Ready for a chess break?")
-                    .font(.title2.bold())
-                    .accessibilityAddTraits(.isHeader)
-                if session.journey.contentUnavailable {
-                    ContentUnavailableView("Lessons unavailable", systemImage: "book.closed",
-                                           description: Text("You can still play a full game in Play."))
-                } else if let lesson = session.journey.suggestedLesson {
-                    VStack(alignment: .leading, spacing: 16) {
-                        HStack(alignment: .top, spacing: 16) {
-                            VStack(alignment: .leading, spacing: 8) {
-                                Text("YOUR NEXT BREAK").font(.caption.bold()).foregroundStyle(palette.accent)
-                                Text(lesson.title).font(.title2.bold())
-                                Text(lesson.concept.title).font(.subheadline).foregroundStyle(.secondary)
-                                Text("About 5 min · No timer").font(.caption).foregroundStyle(.secondary)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            if !textSize.isAccessibilitySize {
-                                Button { onPreview(lesson) } label: {
-                                    PositionThumbnail(state: lesson.exercises[0].state)
-                                        .frame(width: 112, height: 112)
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityLabel("Preview this lesson")
-                            }
-                        }
-                        Button {
-                            onStart(lesson.id)
-                        } label: {
-                            Label(session.journey.activeLesson?.id == lesson.id && session.journey.activeRun?.finished == false
-                                  ? "Continue" : "Start Break", systemImage: "play.fill")
-                                .font(.headline)
-                                .frame(maxWidth: .infinity, minHeight: 44)
-                        }
-                        .buttonStyle(.glassProminent)
-                        .foregroundStyle(palette.buttonText)
-                        .accessibilityIdentifier("startBreak")
-                        Button("Preview lesson") { onPreview(lesson) }
-                            .frame(maxWidth: .infinity, minHeight: 44)
+        if journey.contentUnavailable {
+            ContentUnavailableView("Lessons unavailable", systemImage: "book.closed",
+                                   description: Text("You can still play a full game from Home."))
+        } else if let lesson = journey.suggestedLesson {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .top, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("YOUR NEXT BREAK").font(.caption.bold()).foregroundStyle(palette.accent)
+                        Text(lesson.title).font(.title3.bold())
+                        Text(lesson.concept.title).font(.subheadline).foregroundStyle(.secondary)
+                        Text("About 5 min · No timer").font(.caption).foregroundStyle(.secondary)
                     }
-                    .padding(20)
-                    .background(palette.card, in: RoundedRectangle(cornerRadius: 24))
-                    Button(action: { onProgress() }) {
-                        JourneyOverview(completed: session.journey.completedCount, total: session.journey.lessons.count)
-                            .padding(16)
-                            .background(palette.card, in: RoundedRectangle(cornerRadius: 18))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    if !textSize.isAccessibilitySize {
+                        PositionThumbnail(state: lesson.exercises[0].state)
+                            .frame(width: 88, height: 88)
+                            .onTapGesture { onPreview(lesson) }
+                            .accessibilityHidden(true)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityHint("Opens your progress")
                 }
-                if session.game.canResume {
-                    Button { session.inGame = true } label: {
-                        Label("Resume Game", systemImage: "play.circle.fill")
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                    }
-                    .buttonStyle(.glass)
+                Button {
+                    onStart(lesson.id)
+                } label: {
+                    Label(journey.activeLesson?.id == lesson.id && journey.activeRun?.finished == false
+                          ? "Continue" : "Start Break", systemImage: "play.fill")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity, minHeight: 44)
                 }
+                .buttonStyle(.glassProminent)
+                .foregroundStyle(palette.buttonText)
+                .accessibilityIdentifier("startBreak")
+                JourneyOverview(completed: journey.completedCount, total: journey.lessons.count)
             }
-            .padding(20)
-            .frame(maxWidth: 600)
-            .frame(maxWidth: .infinity)
+            .padding(.vertical, 6)
         }
-        .background(palette.bg.ignoresSafeArea())
     }
 }
 
@@ -313,10 +282,11 @@ enum LessonFilter: String, CaseIterable, Identifiable {
     }
 }
 
-struct LessonLibraryView: View {
+struct LessonLibraryView<Header: View>: View {
     @Environment(\.chessPalette) private var palette
     let store: JourneyStore
     let onOpen: (String) -> Void
+    @ViewBuilder let header: Header
     @State private var filter = LessonFilter.all
 
     private var visibleChapters: [LessonChapter] {
@@ -335,6 +305,7 @@ struct LessonLibraryView: View {
     var body: some View {
         let chapters = visibleChapters
         List {
+            Section { header }
             Section {
                 LessonFilterPicker(selection: $filter)
             }

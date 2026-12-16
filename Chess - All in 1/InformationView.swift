@@ -11,7 +11,7 @@ struct InformationView: View {
         NavigationStack {
             List {
                 Section("Chess Break Sessions") {
-                    Text("Tap Start Break on Home, or open any session in Learn, for a short Learn → Practise → Challenge session. All 30 sessions are free and available offline; there is no countdown.")
+                    Text("Open the Learn tab and tap Start Break, or choose any session there, for a short Learn → Practise → Challenge session. All 30 sessions are free and available offline; there is no countdown.")
                     Text("Hints reveal one step at a time: Notice, Understand, then Show the Move. A dashed outline identifies the suggested piece, and an arrow marks its destination. You still make the move yourself.")
                     Text("Any legal move that meets the stated goal is accepted. A different legal move keeps the position unchanged so you can try again.")
                     Text("Sessions remember where you stopped. Independent challenges are solved without hints or retries. Completed sessions stay completed when you revisit them, and days away never reset progress.")
@@ -20,12 +20,12 @@ struct InformationView: View {
                     Text("Choose Vs Computer or Pass and Play. Select one of your pieces, then select a legal destination. White moves first.")
                     Text("A dot marks a legal empty destination; a ring marks a capture. A solid square outline marks your selection. Dashed outlines show a hint. An exclamation mark identifies a checked king.")
                     Text("Use Hint for a suggested move, Undo to take back a turn, and Flip to rotate the board. Against the computer, Undo takes back your move and its reply.")
-                    Text("The clock starts when you enter a new game. It runs while choosing a promotion or a hint. Save & Menu, switching apps, and device interruptions pause play and the computer. Saved games reopen paused.")
+                    Text("The clock starts when you enter a new game. It runs while choosing a promotion or a hint. The back button (Save & Menu), switching apps, and device interruptions pause play and the computer. Saved games reopen paused.")
                     Text("Your new-game settings apply only when starting a new game. Changing board theme, haptics, and move markers also updates the current game.")
                 }
                 Section("Draws") {
                     Text("Stalemate and recognized insufficient-material positions end automatically. Fivefold repetition and 75 moves by each side without a pawn move or capture also end automatically; checkmate takes precedence.")
-                    Text("The in-game Menu offers Claim Draw when threefold repetition or the 50-move rule permits it, including an indicated intended move. Confirming ends the game. The computer claims available draws on its turn.")
+                    Text("The options menu (•••) at the top right of a game offers Claim Draw when threefold repetition or the 50-move rule permits it, including an indicated intended move. Confirming ends the game. The computer claims available draws on its turn.")
                     Text("If a clock expires, the result is a draw when the opponent lacks mating material. This is a casual offline game with undo and pausing, not a tournament clock.")
                 }
                 Section("Privacy Policy") {

@@ -248,6 +248,31 @@ struct GameModelTests {
         #expect(game.history.isEmpty)
     }
 
+    @Test(arguments: [10, 30, 60, 480])
+    func longClocksStartFullAndSurviveRelaunch(minutes: Int) throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let url = directory.appendingPathComponent("save.json")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let game = GameModel(saveURL: url)
+        game.settings.mode = .twoPlayer
+        game.settings.timeControl = minutes
+        game.newGame()
+        #expect(game.whiteTime == Double(minutes * 60))
+        game.setPlaying(true)
+        game.play(Move(from: Pos(r: 6, c: 4), to: Pos(r: 4, c: 4)))
+        game.setPlaying(false)
+        let restored = GameModel(saveURL: url)
+        #expect(restored.timeControl == minutes)
+        #expect(restored.log == ["e4"])
+    }
+
+    @Test func clockNamesReadNaturally() {
+        #expect(GameSettings.clockName(0) == "No clock")
+        #expect(GameSettings.clockName(10) == "10 minutes")
+        #expect(GameSettings.clockName(60) == "1 hour")
+        #expect(GameSettings.clockName(480) == "8 hours")
+    }
+
     @Test func gameAndPreferencesSurviveRelaunch() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let url = directory.appendingPathComponent("save.json")

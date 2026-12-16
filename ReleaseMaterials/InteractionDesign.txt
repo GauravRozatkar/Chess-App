@@ -1,7 +1,7 @@
 CHESS BREAK: INTERACTION DESIGN
 
 Applied Apple guidance
-- Tab bars: Home, Learn, Play, and Progress stay in a stable order with labels and
+- Tab bars: Home (play), Learn, and Progress stay in a stable order with labels and
   SF Symbols. Each section retains its navigation while a game opens and closes.
   https://developer.apple.com/design/human-interface-guidelines/tab-bars
 - Onboarding: optional How it works; teaching happens beside the training board.
